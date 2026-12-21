@@ -64,6 +64,9 @@ CHECKOUT_COMMIT = doctor_cli.checkout_commit
 CHECKS = [
     "pup",
     "datadog_auth",
+    "modal:key",
+    "modal:sdk",
+    "modal:renderer",
     "baseten:key",
     "baseten:sdk",
     "baseten:renderer",
@@ -185,6 +188,10 @@ def test_a_healthy_pup_is_ready_without_any_provider_key(use_pup: UsePup) -> Non
             "`pup llm-obs spans search` showed the spans and filter to read",
         },
         {
+            "command": "pup finetune auth login modal",
+            "why": f"{doctor_cli.LOGIN_WHY}, for training and evaluation on modal",
+        },
+        {
             "command": "pup finetune auth login baseten",
             "why": f"{doctor_cli.LOGIN_WHY}, for training, evaluation and deployment on baseten",
         },
@@ -212,6 +219,8 @@ def test_ready_says_which_steps_can_run(use_pup: UsePup) -> None:
         "train on baseten": False,
         "evaluate on baseten": False,
         "deploy on baseten": False,
+        "train on modal": False,
+        "evaluate on modal": False,
     }
     assert ready["dataset triage"]["blocked_by"] == ["fireworks:key"]
     assert ready["evaluate on baseten"]["blocked_by"] == ["baseten:key", "fireworks:key"]
@@ -245,6 +254,7 @@ def test_with_the_keys_set_every_step_is_ready(
 ) -> None:
     monkeypatch.setenv("FIREWORKS_API_KEY", API_KEY)
     monkeypatch.setenv("BASETEN_API_KEY", "bt-synthetic-0000-test-key")
+    monkeypatch.setenv("MODAL_PROXY_TOKEN", "wk-synthetic-0000-test.ws-synthetic-0000-secret")
     use_pup(healthy_pup().client())
     result = invoke()
     report = report_of(result)
@@ -303,6 +313,7 @@ def test_the_ready_line_says_which_steps_read_only_mode_blocks(
     ready = next(line for line in lines if line.startswith("Ready: "))
     assert ready == (
         "Ready: dataset pull, show, triage.  Not ready: dataset push (read-only), "
+        "train on modal (read-only), evaluate on modal (read-only), "
         "train on baseten (read-only), evaluate on baseten (read-only), deploy on "
         "baseten (read-only), train on fireworks (read-only), evaluate on fireworks (read-only), "
         "deploy on fireworks (read-only)."
@@ -739,7 +750,7 @@ def test_the_fake_provider_needs_dev_mode() -> None:
 
 
 def test_the_provider_help_lists_the_registered_providers() -> None:
-    assert doctor_cli.PROVIDERS == "baseten or fireworks"
+    assert doctor_cli.PROVIDERS == "modal, baseten or fireworks"
 
 
 # --- the checklist on stderr ---------------------------------------------------------------
@@ -758,6 +769,10 @@ def test_the_checklist_follows_the_report_on_stderr(
         f"pup-finetune {version} (checkout cd9cc2e)   read-only: off   dev: off",
         f"ok    pup 1.10.7 at {FAKE_BINARY}                  reading traces and pushing datasets",
         "ok    Datadog: signed in to datadoghq.com          reading traces and pushing datasets",
+        "--    Modal key not set                            only for training and evaluation on "
+        "modal",
+        "ok    Tinker SDK installed                         training and evaluation on modal",
+        "ok    Modal renderer (transformers) installed      rendering rows for modal",
         "--    Baseten key not set                          only for training, evaluation and "
         "deployment on baseten",
         "ok    Baseten Loops SDK installed                  training and evaluation on baseten",
@@ -770,7 +785,8 @@ def test_the_checklist_follows_the_report_on_stderr(
         "--    Anthropic/OpenAI keys not set                only for anthropic/... or openai/... "
         "judges",
         "ok    Anthropic SDK installed                      anthropic/... judges",
-        "Ready: dataset pull, show, push, triage.  Not ready: train on baseten, "
+        "Ready: dataset pull, show, push, triage.  Not ready: train on modal, "
+        "evaluate on modal, train on baseten, "
         "evaluate on baseten, deploy on baseten, train on fireworks, evaluate on fireworks, "
         "deploy on fireworks.",
         "Next: pup finetune dataset pull <DIR> --ml-app <ML_APP> --from 7d",

@@ -2431,6 +2431,13 @@ hf = [
     { name = "tiktoken" },
     { name = "transformers" },
 ]
+modal = [
+    { name = "huggingface-hub" },
+    { name = "jinja2" },
+    { name = "tiktoken" },
+    { name = "tinker" },
+    { name = "transformers" },
+]
 
 [package.dev-dependencies]
 dev = [
@@ -2450,22 +2457,27 @@ requires-dist = [
     { name = "huggingface-hub", marker = "extra == 'baseten'", specifier = ">=0.34" },
     { name = "huggingface-hub", marker = "extra == 'fireworks'", specifier = ">=0.34" },
     { name = "huggingface-hub", marker = "extra == 'hf'", specifier = ">=0.34" },
+    { name = "huggingface-hub", marker = "extra == 'modal'", specifier = ">=0.34" },
     { name = "jinja2", marker = "extra == 'baseten'", specifier = ">=3.1" },
     { name = "jinja2", marker = "extra == 'fireworks'", specifier = ">=3.1" },
     { name = "jinja2", marker = "extra == 'hf'", specifier = ">=3.1" },
+    { name = "jinja2", marker = "extra == 'modal'", specifier = ">=3.1" },
     { name = "keyring", specifier = ">=25.6" },
     { name = "pydantic", specifier = ">=2.11" },
     { name = "rich", specifier = ">=14" },
     { name = "tiktoken", marker = "extra == 'baseten'", specifier = ">=0.14" },
     { name = "tiktoken", marker = "extra == 'fireworks'", specifier = ">=0.14" },
     { name = "tiktoken", marker = "extra == 'hf'", specifier = ">=0.14" },
+    { name = "tiktoken", marker = "extra == 'modal'", specifier = ">=0.14" },
     { name = "tinker", marker = "extra == 'fireworks'", specifier = ">=0.23,<0.24" },
+    { name = "tinker", marker = "extra == 'modal'", specifier = ">=0.23,<1" },
     { name = "transformers", marker = "extra == 'baseten'", specifier = ">=5.10.4" },
     { name = "transformers", marker = "extra == 'fireworks'", specifier = ">=5.10.4" },
     { name = "transformers", marker = "extra == 'hf'", specifier = ">=5.10.4" },
+    { name = "transformers", marker = "extra == 'modal'", specifier = ">=5.10.4" },
     { name = "typer", specifier = ">=0.16" },
 ]
-provides-extras = ["anthropic", "baseten", "fireworks", "hf"]
+provides-extras = ["anthropic", "baseten", "fireworks", "hf", "modal"]
 
 [package.metadata.requires-dev]
 dev = [

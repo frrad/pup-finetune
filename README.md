@@ -87,7 +87,7 @@ pup finetune dataset label datasets/my-agent --file datasets/labels.jsonl
 pup finetune dataset push datasets/my-agent --name my-agent-sft
 
 # 4. Train in the background (preview), then follow it. For a first run, see Start with a cheap run
-pup finetune train --provider <PROVIDER> --dataset datasets/my-agent --model qwen3p8-27b --detach
+pup finetune train --provider <PROVIDER> --dataset datasets/my-agent --model <MODEL> --detach
 pup finetune status --watch
 
 # 5. Compare the tuned model with the base model (preview)
@@ -178,23 +178,24 @@ experiments.
 | `dataset pull`, `fetch` | yes | - | - |
 | `dataset import`, `show`, `sample`, `label`; `status`, `runs` | - | - | - |
 | `dataset push` | yes | - | - |
+| `train`, `evaluate`, `benchmark` on Modal | - | `MODAL_PROXY_TOKEN` | `modal`, `hf` |
 | `train`, `evaluate`, `benchmark` on Baseten | - | `BASETEN_API_KEY` | `baseten`, `hf` |
 | `deploy`, `undeploy` on Baseten | - | `BASETEN_API_KEY` | - |
 | `train`, `evaluate`, `benchmark` on Fireworks | - | `FIREWORKS_API_KEY` | `fireworks`, `hf` |
 | `deploy`, `undeploy` on Fireworks | - | `FIREWORKS_API_KEY` | `fireworks` |
-| Judges for `dataset triage`, `evaluate` and `benchmark` | - | one of `ANTHROPIC_API_KEY`, `FIREWORKS_API_KEY` or `OPENAI_API_KEY` | `anthropic` for Anthropic |
+| Judges for `dataset triage`, `evaluate` and `benchmark` | - | one of `ANTHROPIC_API_KEY`, `FIREWORKS_API_KEY`, `MODAL_PROXY_TOKEN` or `OPENAI_API_KEY` | `anthropic` for Anthropic |
 <!-- END GENERATED: what each step needs -->
 
 ## Training providers
 
-| | Baseten | Fireworks |
-| --- | --- | --- |
-| Your account needs | A workspace enabled to train the model on Loops. To deploy, BDN volumes and an `hf_access_token` secret. | Access to Serverless Training, and a key with access to exactly one account |
-| API key | `BASETEN_API_KEY` | `FIREWORKS_API_KEY` |
-| Training bills | A Loops trainer and samplers. On serverless Loops, which the workspace may have for the model, they bill for the tokens. On dedicated deployments, they bill for the GPU time they run. | A serverless training session, for the tokens it trains and samples |
-| Best epoch kept as | `deployable_checkpoint`, a Loops checkpoint | `promoted_model`, a Fireworks model |
-| `deploy` creates | A dedicated model on exactly the GPUs of `--shape TYPE:COUNT`, by default `H100:1` | An on-demand deployment on `--shape`, by default the first shape Fireworks validates |
-| `undeploy` deletes | The model. The checkpoint stays. | The deployment. The promoted model stays. |
+| | Modal | Baseten | Fireworks |
+| --- | --- | --- | --- |
+| Your account needs | A Modal workspace and environment enrolled in Managed Spindle, with a workspace proxy token | A workspace enabled to train the model on Loops. To deploy, BDN volumes and an `hf_access_token` secret. | Access to Serverless Training, and a key with access to exactly one account |
+| API key | `MODAL_PROXY_TOKEN` (`wk-<id>.ws-<secret>`, or `MODAL_PROXY_KEY` + `MODAL_PROXY_SECRET`) | `BASETEN_API_KEY` | `FIREWORKS_API_KEY` |
+| Training bills | Managed Spindle, for the tokens it trains and samples | A Loops trainer and samplers. On serverless Loops, which the workspace may have for the model, they bill for the tokens. On dedicated deployments, they bill for the GPU time they run. | A serverless training session, for the tokens it trains and samples |
+| Best epoch kept as | `deployable_checkpoint`, a Spindle `tinker://` checkpoint | `deployable_checkpoint`, a Loops checkpoint | `promoted_model`, a Fireworks model |
+| `deploy` creates | Not available in this version (export the LoRA checkpoint or deploy with Modal Inference) | A dedicated model on exactly the GPUs of `--shape TYPE:COUNT`, by default `H100:1` | An on-demand deployment on `--shape`, by default the first shape Fireworks validates |
+| `undeploy` deletes | - | The model. The checkpoint stays. | The deployment. The promoted model stays. |
 
 ## Paid and remote steps
 
@@ -327,11 +328,11 @@ training.
 
 ```bash
 # Train in a background worker (preview), then follow the newest run
-pup finetune train --provider <PROVIDER> --dataset datasets/my-agent --model qwen3p8-27b --detach
+pup finetune train --provider <PROVIDER> --dataset datasets/my-agent --model <MODEL> --detach
 pup finetune status --watch
 ```
 
-Both providers offer `qwen3p8-27b`, and [Supported models](#supported-models) lists the others.
+[Supported models](#supported-models) lists the models each provider offers.
 The run goes in `runs/<RUN_ID>`, and `pup finetune runs` lists every run. `status --watch`
 follows the run until training ends, and Ctrl-C stops only the watch. Under a coding agent, the
 watch stops after 90 seconds while training goes on.
@@ -355,7 +356,7 @@ quality.
 
 ```bash
 # One epoch of at most 200,000 trained tokens, then one turn per test trajectory (preview)
-pup finetune train --provider <PROVIDER> --dataset datasets/my-agent --model qwen3p8-27b \
+pup finetune train --provider <PROVIDER> --dataset datasets/my-agent --model <MODEL> \
   --max-epochs 1 --max-train-tokens 200000 --evaluate --eval-max-cases 1
 ```
 
@@ -433,14 +434,18 @@ providers offer, name the provider with `--provider`, or as `<PROVIDER>/<MODEL>`
 show every name and context length.
 
 <!-- BEGIN GENERATED: supported models (scripts/gen_command_docs.py) -->
-| Model | `--model` | Baseten | Fireworks |
-| --- | --- | --- | --- |
-| `Qwen/Qwen3.5-9B` | `qwen3p5-9b` | yes | - |
-| `zai-org/GLM-5.3-Flash` | `glm-5p3-flash` | yes | yes |
-| `Qwen/Qwen3.8-27B` | `qwen3p8-27b` | yes | yes |
-| `moonshotai/Kimi-K3` | `kimi-k3` | yes | yes |
-| `deepseek-ai/DeepSeek-V4-Flash-0731` | `deepseek-v4-flash-0731` | - | yes |
-| `meta-models/Muse-Glimmer-30B` | `muse-glimmer-30b` | - | yes |
+| Model | `--model` | Modal | Baseten | Fireworks |
+| --- | --- | --- | --- | --- |
+| `Qwen/Qwen4-35B-A3B` | `qwen4-35b-a3b` | yes | - | - |
+| `deepseek-ai/DeepSeek-V4.1-Flash-1214` | `deepseek-v4p1-flash-1214` | yes | - | - |
+| `deepseek-ai/DeepSeek-V4.1-Flash-1017` | `deepseek-v4p1-flash-1017` | yes | - | - |
+| `thinkingmachines/Inkling-2-Small` | `inkling-2-small` | yes | - | - |
+| `Qwen/Qwen3.5-9B` | `qwen3p5-9b` | - | yes | - |
+| `zai-org/GLM-5.3-Flash` | `glm-5p3-flash` | - | yes | yes |
+| `Qwen/Qwen3.8-27B` | `qwen3p8-27b` | - | yes | yes |
+| `moonshotai/Kimi-K3` | `kimi-k3` | - | yes | yes |
+| `deepseek-ai/DeepSeek-V4-Flash-0731` | `deepseek-v4-flash-0731` | - | - | yes |
+| `meta-models/Muse-Glimmer-30B` | `muse-glimmer-30b` | - | - | yes |
 <!-- END GENERATED: supported models -->
 
 ## Data handling

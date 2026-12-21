@@ -127,6 +127,10 @@ def test_every_family_is_pinned_to_a_commit() -> None:
         "kimi_k3",
         "deepseek_v4",
         "muse_glimmer",
+        "qwen4",
+        "deepseek_v4_1_1214",
+        "deepseek_v4_1_1017",
+        "inkling_2",
     }
     for entry in FAMILIES.values():
         assert re.fullmatch(r"[0-9a-f]{40}", entry.revision)

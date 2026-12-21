@@ -106,7 +106,7 @@ MAX_WAIT_S: Final = 30.0
 
 DEFAULT_JUDGE_BASE_URL: Final = "https://api.fireworks.ai/inference/v1"
 
-JudgeProvider = Literal["fireworks", "anthropic", "openai", "fake"]
+JudgeProvider = Literal["fireworks", "anthropic", "openai", "modal", "fake"]
 """Where a judge is served. ``fake`` is the offline development judge
 (:mod:`pup_finetune.evaluation.fake_judge`), never parsed from a spec."""
 
@@ -321,7 +321,7 @@ class ChatClient:
         otherwise. The other options are the constructor's. The credential specs are registered when the providers
         package is imported, which importing this module does.
         """
-        if config.provider not in ("fireworks", "openai"):
+        if config.provider not in ("fireworks", "openai", "modal"):
             raise ValueError(f"a {config.provider} judge is not served by an OpenAI-compatible API")
         openai = config.provider == "openai"
         if policy is None and openai:

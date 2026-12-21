@@ -342,7 +342,7 @@ def test_the_fake_judge_has_no_remote_client() -> None:
 
 
 def test_the_providers_table_covers_every_remote_provider() -> None:
-    assert sorted(judges.PROVIDERS) == ["anthropic", "fireworks", "openai"]
+    assert sorted(judges.PROVIDERS) == ["anthropic", "fireworks", "modal", "openai"]
     assert all(d.base_url.startswith("https://") for d in judges.PROVIDERS.values())
 
 

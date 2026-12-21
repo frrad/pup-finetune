@@ -290,7 +290,13 @@ def build_report(
     }
 
 
-PROVIDERS = " or ".join(registered_providers())
+def _join_or(names: list[str]) -> str:
+    if len(names) <= 1:
+        return "".join(names)
+    return ", ".join(names[:-1]) + f" or {names[-1]}"
+
+
+PROVIDERS = _join_or(registered_providers())
 """The providers ``--provider`` takes, for its help (development-only ones left out)."""
 
 DOC = CommandDoc(

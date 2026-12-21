@@ -494,6 +494,48 @@ _DSML_PARAMETER = re.compile(
     rf'<{_DSML}parameter name="([^"\n]+)" string="(true|false)">(.*?)</{_DSML}parameter>',
     re.DOTALL,
 )
+_DSML_V41_CALLS_OPEN = f"\n\n<{_DSML} calls>\n"
+_DSML_V41_CALLS_CLOSE = f"\n</{_DSML} calls>"
+_DSML_V41_INVOKE = re.compile(
+    rf'<{_DSML} invoke name="([^"\n]+)">\n(.*?)\n?</{_DSML} invoke>', re.DOTALL
+)
+_DSML_V41_PARAMETER = re.compile(
+    rf'<{_DSML} parameter name="([^"\n]+)" string="(true|false)">(.*?)</{_DSML} parameter>',
+    re.DOTALL,
+)
+
+
+def _parse_dsml(
+    text: str,
+    *,
+    calls_open: str,
+    calls_close: str,
+    invoke_re: re.Pattern[str],
+    param_re: re.Pattern[str],
+) -> ParsedResponse:
+    body = text.rstrip().removesuffix(_DSML_EOS)
+    if _THINK_CLOSE not in body:
+        return ParsedResponse(
+            _assistant("", body.strip().removeprefix(_THINK_OPEN), []), format_valid=False
+        )
+    head, _, body = body.partition(_THINK_CLOSE)
+    head = head.lstrip().removeprefix(_THINK_OPEN)
+    content, opened, block = body.partition(calls_open)
+    calls: list[tuple[str, dict[str, Any]]] = []
+    valid = True
+    if opened:
+        inner, closed, rest = block.rpartition(calls_close)
+        invokes = _sequence(inner, invoke_re, "\n") if closed and not rest else None
+        parsed = [_dsml_call(invoke, param_re) for invoke in invokes or []]
+        if not parsed or None in parsed:
+            valid = False
+            content += opened + block
+        else:
+            calls = [call for call in parsed if call is not None]
+    markers = (_DSML, _DSML_EOS, _THINK_OPEN, _THINK_CLOSE)
+    if any(marker in head or marker in content for marker in markers):
+        valid = False
+    return ParsedResponse(_assistant(content, head, calls), format_valid=valid)
 
 
 @dataclass(frozen=True, slots=True)
@@ -510,33 +552,37 @@ class DeepSeekDsmlParser:
     version: ClassVar[str] = "1"
 
     def parse(self, text: str, tools: Sequence[ToolSpec] = ()) -> ParsedResponse:
-        body = text.rstrip().removesuffix(_DSML_EOS)
-        if _THINK_CLOSE not in body:
-            return ParsedResponse(
-                _assistant("", body.strip().removeprefix(_THINK_OPEN), []), format_valid=False
-            )
-        head, _, body = body.partition(_THINK_CLOSE)
-        head = head.lstrip().removeprefix(_THINK_OPEN)
-        content, opened, block = body.partition(_DSML_CALLS_OPEN)
-        calls: list[tuple[str, dict[str, Any]]] = []
-        valid = True
-        if opened:
-            inner, closed, rest = block.rpartition(_DSML_CALLS_CLOSE)
-            invokes = _sequence(inner, _DSML_INVOKE, "\n") if closed and not rest else None
-            parsed = [_dsml_call(invoke) for invoke in invokes or []]
-            if not parsed or None in parsed:
-                valid = False
-                content += opened + block
-            else:
-                calls = [call for call in parsed if call is not None]
-        markers = (_DSML, _DSML_EOS, _THINK_OPEN, _THINK_CLOSE)
-        if any(marker in head or marker in content for marker in markers):
-            valid = False
-        return ParsedResponse(_assistant(content, head, calls), format_valid=valid)
+        return _parse_dsml(
+            text,
+            calls_open=_DSML_CALLS_OPEN,
+            calls_close=_DSML_CALLS_CLOSE,
+            invoke_re=_DSML_INVOKE,
+            param_re=_DSML_PARAMETER,
+        )
 
 
-def _dsml_call(invoke: re.Match[str]) -> tuple[str, dict[str, Any]] | None:
-    parameters = _sequence(invoke.group(2), _DSML_PARAMETER, "\n")
+@dataclass(frozen=True, slots=True)
+class DeepSeekV4_1DsmlParser:
+    """DeepSeek-V4.1's DSML format: like :class:`DeepSeekDsmlParser`, with ``<｜DSML｜ calls>``,
+    ``<｜DSML｜ invoke ...>`` and ``<｜DSML｜ parameter ...>`` tags."""
+
+    name: ClassVar[str] = "deepseek_v4_1_dsml"
+    version: ClassVar[str] = "1"
+
+    def parse(self, text: str, tools: Sequence[ToolSpec] = ()) -> ParsedResponse:
+        return _parse_dsml(
+            text,
+            calls_open=_DSML_V41_CALLS_OPEN,
+            calls_close=_DSML_V41_CALLS_CLOSE,
+            invoke_re=_DSML_V41_INVOKE,
+            param_re=_DSML_V41_PARAMETER,
+        )
+
+
+def _dsml_call(
+    invoke: re.Match[str], param_re: re.Pattern[str] = _DSML_PARAMETER
+) -> tuple[str, dict[str, Any]] | None:
+    parameters = _sequence(invoke.group(2), param_re, "\n")
     if parameters is None:
         return None
     arguments: dict[str, Any] = {}
@@ -788,6 +834,82 @@ def _atem_call(
     return call["name"], arguments
 
 
+_INKLING_END = "<|content_model_end_sampling|>"
+_INKLING_MSG = re.compile(
+    r"<\|message_model\|>(?P<header>[^<]*)"
+    r"<\|content_(?P<kind>thinking|text|invoke_tool_json)\|>"
+    r"(?P<body>.*?)<\|end_message\|>",
+    re.DOTALL,
+)
+_INKLING_MARKERS = (
+    "<|message_model|>",
+    "<|content_thinking|>",
+    "<|content_text|>",
+    "<|content_invoke_tool_json|>",
+    "<|end_message|>",
+    _INKLING_END,
+)
+
+
+@dataclass(frozen=True, slots=True)
+class Inkling2Parser:
+    """Inkling-2's format: ``<|message_model|>`` blocks for optional thinking, optional text,
+    and zero or more JSON tool calls, ending ``<|content_model_end_sampling|>``."""
+
+    name: ClassVar[str] = "inkling_2"
+    version: ClassVar[str] = "1"
+
+    def parse(self, text: str, tools: Sequence[ToolSpec] = ()) -> ParsedResponse:
+        body = text.rstrip().removesuffix(_INKLING_END)
+        blocks = _sequence(body, _INKLING_MSG, "")
+        if not blocks:
+            return ParsedResponse(_assistant(body, None, []), format_valid=False)
+        reasoning: str | None = None
+        content_parts: list[str] = []
+        calls: list[tuple[str, dict[str, Any]]] = []
+        stage = 0  # 0: before thinking, 1: after thinking, 2: after text, 3: in tool calls
+        valid = True
+        for block in blocks:
+            kind, header, inner = block["kind"], block["header"], block["body"]
+            if kind == "thinking":
+                if stage > 0 or header:
+                    valid = False
+                    break
+                reasoning = inner
+                stage = 1
+            elif kind == "text":
+                if stage > 2 or header:
+                    valid = False
+                    break
+                content_parts.append(inner)
+                stage = 2
+            else:
+                call = _inkling_call(header, inner)
+                if call is None:
+                    valid = False
+                    break
+                calls.append(call)
+                stage = 3
+        if not valid:
+            return ParsedResponse(_assistant(body, None, []), format_valid=False)
+        content = "\n".join(content_parts)
+        if any(marker in (reasoning or "") or marker in content for marker in _INKLING_MARKERS):
+            valid = False
+        return ParsedResponse(_assistant(content, reasoning, calls), format_valid=valid)
+
+
+def _inkling_call(header: str, inner: str) -> tuple[str, dict[str, Any]] | None:
+    ok, payload = _decoded(inner.strip())
+    if not ok or not isinstance(payload, dict):
+        return None
+    name, args = payload.get("name"), payload.get("args")
+    if not isinstance(name, str) or not name or not isinstance(args, dict):
+        return None
+    if header and header != name:
+        return None
+    return name, args
+
+
 PARSERS: Mapping[str, Callable[[], ResponseParser]] = MappingProxyType(
     {
         "qwen3_xml": Qwen3XmlToolParser,
@@ -795,6 +917,8 @@ PARSERS: Mapping[str, Callable[[], ResponseParser]] = MappingProxyType(
         "glm_xml": GlmXmlToolParser,
         "json_tool_call": JsonToolCallParser,
         "deepseek_dsml": DeepSeekDsmlParser,
+        "deepseek_v4_1_dsml": DeepSeekV4_1DsmlParser,
+        "inkling_2": Inkling2Parser,
         "kimi_xtml": KimiXtmlParser,
         "muse_atem": MuseAtemParser,
     }

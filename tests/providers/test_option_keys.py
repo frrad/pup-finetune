@@ -23,12 +23,14 @@ from pup_finetune.providers import (
 from pup_finetune.providers.baseten.provider import BasetenOptions
 from pup_finetune.providers.fake import FakeOptions
 from pup_finetune.providers.fireworks.provider import FireworksOptions
+from pup_finetune.providers.modal.provider import ModalOptions
 from pup_finetune.runtime import Runtime
 
 MODELS: dict[str, type[BaseModel]] = {
     "fake": FakeOptions,
     "fireworks": FireworksOptions,
     "baseten": BasetenOptions,
+    "modal": ModalOptions,
 }
 
 
@@ -44,7 +46,10 @@ def test_every_provider_has_its_option_model_here() -> None:
 
 def test_the_help_lists_the_keys_without_the_dev_only_provider() -> None:
     assert "fake" not in registered_option_keys()
-    assert provider_option_keys() == "Keys: max_seq_len (baseten, fireworks)."
+    assert (
+        provider_option_keys()
+        == "Keys: max_seq_len (baseten, fireworks); max_seq_len, environment, base_url (modal)."
+    )
 
 
 @pytest.mark.parametrize("name", sorted(MODELS))

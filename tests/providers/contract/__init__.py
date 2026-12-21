@@ -761,6 +761,13 @@ class ProviderContract:
     def test_deploy_smoke_test_and_undeploy(
         self, provider: Provider, model_ref: ModelRef, deploy_options: DeployOptions
     ) -> None:
+        from pup_finetune.providers import provider_info
+        from pup_finetune.runtime import Runtime
+
+        if not provider_info(provider.name, Runtime(dev_mode=True)).deploys:
+            with pytest.raises(UsageError):
+                provider.deploy(model_ref, deploy_options)
+            return
         events: list[str] = []
         requests: list[DeploymentRequest] = []
         created: list[tuple[Endpoint, str]] = []

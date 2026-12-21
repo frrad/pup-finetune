@@ -19,6 +19,7 @@ import pup_finetune
 SRC = Path(pup_finetune.__file__).parent
 REPO = Path(__file__).resolve().parents[3]
 CLIENT = SRC / "providers" / "fireworks" / "client.py"
+TINKER_CLIENTS = frozenset({CLIENT, SRC / "providers" / "modal" / "client.py"})
 SDK_MODULES = frozenset({"fireworks", "tinker"})
 _DYNAMIC_IMPORTS = frozenset({"import_module", "__import__"})
 
@@ -53,7 +54,9 @@ def test_only_the_client_imports_the_sdk() -> None:
     offenders = [
         str(path.relative_to(SRC))
         for path in sorted(SRC.rglob("*.py"))
-        if path != CLIENT and sdk_imports(path.read_text(encoding="utf-8"))
+        for mod in sdk_imports(path.read_text(encoding="utf-8"))
+        if (mod.split(".", 1)[0] == "fireworks" and path != CLIENT)
+        or (mod.split(".", 1)[0] == "tinker" and path not in TINKER_CLIENTS)
     ]
     assert offenders == []
 

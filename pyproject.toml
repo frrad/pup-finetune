@@ -61,6 +61,8 @@ fireworks = [
   "tinker>=0.23,<0.24",
   "pup-finetune[hf]",
 ]
+# Modal Managed Spindle: the Tinker SDK and the shared renderer.
+modal = ["tinker>=0.23,<1", "pup-finetune[hf]"]
 # Judges on Anthropic: the official SDK (anthropic_client.py is the only module that loads it).
 anthropic = ["anthropic>=1,<2"]
 # The Baseten Loops SDK, pinned to the version the client is tested with (providers/baseten).

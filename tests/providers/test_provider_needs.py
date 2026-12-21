@@ -73,6 +73,7 @@ def test_only_providers_that_deploy_say_so() -> None:
     assert provider_info("fireworks", DEV).deploys
     assert provider_info("fake", DEV).deploys
     assert provider_info("baseten", DEV).deploys
+    assert not provider_info("modal", DEV).deploys
 
 
 def test_the_fake_is_the_only_offline_provider() -> None:
@@ -82,7 +83,7 @@ def test_the_fake_is_the_only_offline_provider() -> None:
 
 def test_only_baseten_runs_remotely() -> None:
     assert [info.name for info in provider_infos(DEV) if info.remote] == ["baseten"]
-    for name in ("fireworks", "fake"):
+    for name in ("fireworks", "modal", "fake"):
         provider = get_provider(name, DEV)
         assert not isinstance(provider, SupportsRemote)
         with pytest.raises(UsageError, match="not available in this version"):

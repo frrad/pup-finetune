@@ -22,7 +22,7 @@ at the hourly rate you give with `--hourly-rate-usd`:
 
 ```sh
 # Stop near $45 of a $50 estimate, keeping $5 for the final checkpoint (preview)
-pup finetune train --provider <PROVIDER> --dataset datasets/my-agent --model qwen3p8-27b \
+pup finetune train --provider <PROVIDER> --dataset datasets/my-agent --model <MODEL> \
   --max-spend-usd 50 --hourly-rate-usd <USD_PER_HOUR>
 ```
 
@@ -56,7 +56,7 @@ The learning rate stays constant unless `--lr-schedule linear` or `cosine` decay
 
 ```sh
 # Warm up over 5% of the steps, then decay over 3 epochs (preview)
-pup finetune train --provider <PROVIDER> --dataset datasets/my-agent --model qwen3p8-27b \
+pup finetune train --provider <PROVIDER> --dataset datasets/my-agent --model <MODEL> \
   --lr-schedule cosine --warmup-fraction 0.05 --max-epochs 3 --patience 3
 ```
 
