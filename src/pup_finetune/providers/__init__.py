@@ -547,6 +547,59 @@ register_provider(
     offline=True,
 )
 register_provider(
+    "modal",
+    "pup_finetune.providers.modal.provider:ModalProvider",
+    options=("max_seq_len", "environment", "base_url"),
+    models={
+        "qwen4-35b-a3b": (
+            "qwen4-35b-a3b",
+            "Qwen/Qwen4-35B-A3B-256k",
+            "Qwen/Qwen4-35B-A3B",
+        ),
+        "deepseek-v4p1-flash-1214": (
+            "deepseek-v4p1-flash-1214",
+            "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+        ),
+        "deepseek-v4p1-flash-1017": (
+            "deepseek-v4p1-flash-1017",
+            "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+        ),
+        "inkling-2-small": (
+            "inkling-2-small",
+            "thinkingmachines/Inkling-2-Small",
+        ),
+    },
+    label="Modal",
+    credential="modal",
+    packages=(
+        Package(
+            key="sdk",
+            label="Tinker SDK",
+            modules=("tinker",),
+            extra="modal",
+            steps=("train", "evaluate"),
+            needed_for="training and evaluation on modal",
+        ),
+        Package(
+            key="renderer",
+            label="Hugging Face transformers package",
+            modules=("transformers",),
+            extra="hf",
+            steps=("train", "evaluate"),
+            needed_for="rendering rows for modal",
+            short="renderer (transformers)",
+        ),
+    ),
+    refuses=(
+        RefusedFlag(
+            field="lora_alpha",
+            flag="--lora-alpha",
+            reason="Modal Spindle sets the LoRA alpha itself",
+        ),
+    ),
+    deploys=False,
+)
+register_provider(
     "baseten",
     "pup_finetune.providers.baseten.provider:BasetenProvider",
     options=("max_seq_len",),
@@ -640,3 +693,4 @@ register_provider(
 from pup_finetune import judge_credentials as _judge_credentials  # noqa: E402, F401
 from pup_finetune.providers import baseten as _baseten  # noqa: E402, F401
 from pup_finetune.providers import fireworks as _fireworks  # noqa: E402, F401
+from pup_finetune.providers import modal as _modal  # noqa: E402, F401

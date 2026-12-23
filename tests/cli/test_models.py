@@ -177,6 +177,10 @@ def test_without_a_provider_it_lists_every_provider_s_models() -> None:
     body = output(result)
     assert body["provider"] is None
     assert [(m["provider"], m["alias"]) for m in body["models"]] == [
+        ("modal", "qwen4-35b-a3b"),
+        ("modal", "deepseek-v4p1-flash-1214"),
+        ("modal", "deepseek-v4p1-flash-1017"),
+        ("modal", "inkling-2-small"),
         ("baseten", "qwen3p5-9b"),
         ("baseten", "glm-5p3-flash"),
         ("baseten", "qwen3p8-27b"),
@@ -190,7 +194,7 @@ def test_without_a_provider_it_lists_every_provider_s_models() -> None:
 def test_without_a_provider_dev_mode_lists_the_fake_too(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("PUP_FINETUNE_DEV", "1")
     providers = {model["provider"] for model in output(invoke())["models"]}
-    assert providers == {"fake", "fireworks", "baseten"}
+    assert providers == {"fake", "fireworks", "baseten", "modal"}
 
 
 def test_check_preflights_each_model(fake: FakeFireworksApi) -> None:
@@ -422,7 +426,7 @@ def test_check_works_for_the_fake_provider(monkeypatch: pytest.MonkeyPatch) -> N
             ["transformers", "fireworks", "tinker", "httpx"],
             "qwen3p8-27b",
         ),
-        ([], ["transformers", "fireworks", "tinker", "baseten"], "qwen3p5-9b"),
+        ([], ["transformers", "fireworks", "tinker", "baseten"], "qwen4-35b-a3b"),
     ],
 )
 def test_listing_imports_no_sdk_or_tokenizer(

@@ -46,7 +46,7 @@ _ANSI = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
 WIDTH = 80
 """What help renders at with stdout piped and no ``COLUMNS``: every agent sees this."""
 MAX_LINES = 60
-LINE_LIMITS = {"train": 66}
+LINE_LIMITS = {"train": 67}
 """Commands allowed more than :data:`MAX_LINES`, and why: ``train`` has 37 options in six
 panels, which take 50 lines before its usage, description and examples (60 at the least)."""
 

@@ -107,7 +107,7 @@ pup finetune doctor [OPTIONS]
 
 | Option | Value | Default | Description |
 | --- | --- | --- | --- |
-| `--provider` | `NAME` |  | Require this provider's checks too: baseten or fireworks. |
+| `--provider` | `NAME` |  | Require this provider's checks too: modal, baseten or fireworks. |
 | `--check` |  |  | With --provider: also preflight its models live (read-only; needs its key). |
 | `--max-seq-len` | `N (x>=1)` | the model's, cut to Baseten's workspace limit | With --check: preflight at this context. |
 
@@ -131,7 +131,7 @@ pup finetune auth login [OPTIONS] PROVIDER
 
 | Argument | Description |
 | --- | --- |
-| `PROVIDER` | One of anthropic, baseten, fireworks, openai. |
+| `PROVIDER` | One of anthropic, baseten, fireworks, modal, openai. |
 
 | Option | Value | Default | Description |
 | --- | --- | --- | --- |
@@ -156,7 +156,7 @@ pup finetune auth status [PROVIDER]
 
 | Argument | Description |
 | --- | --- |
-| `PROVIDER` | Only this provider (anthropic, baseten, fireworks, openai). Optional; default: all. |
+| `PROVIDER` | Only this provider (anthropic, baseten, fireworks, modal, openai). Optional; default: all. |
 
 Examples:
 
@@ -177,7 +177,7 @@ pup finetune auth logout PROVIDER
 
 | Argument | Description |
 | --- | --- |
-| `PROVIDER` | One of anthropic, baseten, fireworks, openai. |
+| `PROVIDER` | One of anthropic, baseten, fireworks, modal, openai. |
 
 Examples:
 
@@ -198,7 +198,7 @@ pup finetune models list [OPTIONS]
 
 | Option | Value | Default | Description |
 | --- | --- | --- | --- |
-| `--provider` | `NAME` | every provider | Only this provider: baseten or fireworks. |
+| `--provider` | `NAME` | every provider | Only this provider: modal or baseten or fireworks. |
 | `--check` |  |  | Preflight each model with its provider (needs its API key). |
 | `--max-seq-len` | `N (x>=1)` | the model's, cut to Baseten's workspace limit | With --check: preflight at this context. |
 
@@ -597,9 +597,9 @@ pup finetune train [OPTIONS]
 | --- | --- | --- | --- |
 | **Required** | | | |
 | `--dataset` | `DIR` | required | The dataset directory to train on. |
-| `--model` | `MODEL` | required | Model, e.g. glm-5p3-flash; see models list. |
+| `--model` | `MODEL` | required | Model, e.g. ; see models list. |
 | **Run** | | | |
-| `--provider` | `NAME` | from --model when only one provider offers it | Provider: baseten or fireworks. |
+| `--provider` | `NAME` | from --model when only one provider offers it | Provider: modal or baseten or fireworks. |
 | `--run-dir` | `DIR` | runs/RUN_ID | A new or empty run directory. |
 | `--run-id` | `ID` | generated | Run and model id. |
 | `--detach` |  |  | Train in a background worker; see status. |
@@ -636,7 +636,7 @@ pup finetune train [OPTIONS]
 | **Advanced** | | | |
 | `--checkpoint-every-minutes` | `X` | `15.0` | Checkpoint interval. |
 | `--microbatch-token-budget` | `N` |  | Most tokens per microbatch. |
-| `--provider-option` | `KEY=VALUE, repeatable` |  | Repeatable. Keys: max_seq_len (baseten, fireworks). |
+| `--provider-option` | `KEY=VALUE, repeatable` |  | Repeatable. Keys: max_seq_len (baseten, fireworks); max_seq_len, environment, base_url (modal). |
 
 Examples:
 

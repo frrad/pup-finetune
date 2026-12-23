@@ -53,6 +53,8 @@ class ModelFamily:
     """Whether to try one example per row; each row is still checked when rendered."""
     next_role_tag: Callable[[ChatMessage], str] | None = None
     """For models that stop by emitting the next role tag: the tag after a message."""
+    subfolder: str | None = None
+    """Optional subdirectory inside ``tokenizer_model`` holding the tokenizer files."""
     trust_remote_code: bool = False
     """Whether the tokenizer runs code from the model's repository, at :attr:`revision`."""
     chat_encoder: str | None = None
@@ -97,6 +99,7 @@ class ModelFamily:
             prefix_stable=self.prefix_stable,
             chat_template_kwargs=self.chat_template_kwargs,
             next_role_tag=self.next_role_tag,
+            subfolder=self.subfolder,
             trust_remote_code=self.trust_remote_code,
             chat_encoder=get_encoder(self.chat_encoder) if self.chat_encoder else None,
             rewrite=self.rewrite,
@@ -216,10 +219,64 @@ MUSE_GLIMMER = ModelFamily(
 preserved reasoning, text beside tool calls as its own message to the user, and the date of
 the default system message pinned."""
 
+QWEN4 = ModelFamily(
+    key="qwen4",
+    tokenizer_model="Qwen/Qwen4-35B-A3B",
+    revision="c93e56b88723044caa5fb44d752795e41f7a0cc8",
+    parser="qwen3_xml",
+    stop_tokens=("<|im_end|>",),
+    prefix_stable=False,
+    subfolder="tokenizer-compat",
+)
+"""Qwen4 with its official compatibility Jinja template and XML tool calls."""
+
+DEEPSEEK_V4_1_1214 = ModelFamily(
+    key="deepseek_v4_1_1214",
+    tokenizer_model="deepseek-ai/DeepSeek-V4.1-Flash-1214",
+    revision="1589ebaad349c28fa53ee02584ff0b48c1728522",
+    parser="deepseek_v4_1_dsml",
+    stop_tokens=("<｜end▁of▁sentence｜>",),  # noqa: RUF001 - DeepSeek spells it with U+FF5C
+    prefix_stable=False,
+    check=PromptCheck("assistant_after_user_or_tool", "1", _deepseek_after_user_or_tool),
+)
+"""DeepSeek-V4.1 Flash 1214 with its official chat template and DSML tool calls."""
+
+DEEPSEEK_V4_1_1017 = ModelFamily(
+    key="deepseek_v4_1_1017",
+    tokenizer_model="deepseek-ai/DeepSeek-V4.1-Flash-1017",
+    revision="08c8657f02291e11b6f6b63e0e16014f8e748518",
+    parser="deepseek_v4_1_dsml",
+    stop_tokens=("<｜end▁of▁sentence｜>",),  # noqa: RUF001 - DeepSeek spells it with U+FF5C
+    prefix_stable=False,
+    check=PromptCheck("assistant_after_user_or_tool", "1", _deepseek_after_user_or_tool),
+)
+"""DeepSeek-V4.1 Flash 1017 with its official chat template and DSML tool calls."""
+
+INKLING_2 = ModelFamily(
+    key="inkling_2",
+    tokenizer_model="thinkingmachines/Inkling-2-Small",
+    revision="885d78bfca61a7e9a498e33cfa7ad35850533b8c",
+    parser="inkling_2",
+    stop_tokens=("<|content_model_end_sampling|>",),
+    prefix_stable=True,
+)
+"""Inkling-2 with its official chat template: ``<|message_model|>`` blocks and JSON tool calls."""
+
 FAMILIES: Mapping[str, ModelFamily] = MappingProxyType(
     {
         family.key: family
-        for family in [QWEN3_8, QWEN3_5, GLM5_3, KIMI_K3, DEEPSEEK_V4, MUSE_GLIMMER]
+        for family in [
+            QWEN3_8,
+            QWEN3_5,
+            GLM5_3,
+            KIMI_K3,
+            DEEPSEEK_V4,
+            MUSE_GLIMMER,
+            QWEN4,
+            DEEPSEEK_V4_1_1214,
+            DEEPSEEK_V4_1_1017,
+            INKLING_2,
+        ]
     }
 )
 """Every model family by key, as model profiles name them in ``renderer``."""

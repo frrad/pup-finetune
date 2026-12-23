@@ -22,14 +22,18 @@ import pytest
 
 from pup_finetune.rendering.families import (
     DEEPSEEK_V4,
+    DEEPSEEK_V4_1_1017,
+    DEEPSEEK_V4_1_1214,
     GLM5_3,
+    INKLING_2,
     KIMI_K3,
     MUSE_GLIMMER,
     QWEN3_5,
     QWEN3_8,
+    QWEN4,
     ModelFamily,
 )
-from pup_finetune.rendering.hf import HFChatTemplateRenderer, TransformersTokenizer
+from pup_finetune.rendering.hf import HFChatTemplateRenderer, TransformersTokenizer, load_tokenizer
 from tests.fakes.tokenizer import FakeChatTokenizer, glm5_like
 from tests.providers.contract import RendererContract
 
@@ -119,3 +123,55 @@ class TestHFChatTemplateRendererOnMuseGlimmer(RendererContract):
         self, muse_glimmer_tokenizer: TransformersTokenizer
     ) -> Callable[[], HFChatTemplateRenderer]:
         return lambda: MUSE_GLIMMER.renderer(tokenizer=muse_glimmer_tokenizer)
+
+
+@pytest.mark.tokenizer
+class TestHFChatTemplateRendererOnQwen4(RendererContract):
+    @pytest.fixture(scope="class")
+    def qwen4_tokenizer(self) -> TransformersTokenizer:
+        return load_tokenizer(QWEN4.tokenizer_model, QWEN4.revision, subfolder=QWEN4.subfolder)
+
+    @pytest.fixture
+    def renderer_factory(
+        self, qwen4_tokenizer: TransformersTokenizer
+    ) -> Callable[[], HFChatTemplateRenderer]:
+        return lambda: QWEN4.renderer(tokenizer=qwen4_tokenizer)
+
+
+@pytest.mark.tokenizer
+class TestHFChatTemplateRendererOnDeepSeekV4_1_1214(RendererContract):
+    @pytest.fixture(scope="class")
+    def dsv41_1214_tokenizer(self) -> TransformersTokenizer:
+        return load_tokenizer(DEEPSEEK_V4_1_1214.tokenizer_model, DEEPSEEK_V4_1_1214.revision)
+
+    @pytest.fixture
+    def renderer_factory(
+        self, dsv41_1214_tokenizer: TransformersTokenizer
+    ) -> Callable[[], HFChatTemplateRenderer]:
+        return lambda: DEEPSEEK_V4_1_1214.renderer(tokenizer=dsv41_1214_tokenizer)
+
+
+@pytest.mark.tokenizer
+class TestHFChatTemplateRendererOnDeepSeekV4_1_1017(RendererContract):
+    @pytest.fixture(scope="class")
+    def dsv41_1017_tokenizer(self) -> TransformersTokenizer:
+        return load_tokenizer(DEEPSEEK_V4_1_1017.tokenizer_model, DEEPSEEK_V4_1_1017.revision)
+
+    @pytest.fixture
+    def renderer_factory(
+        self, dsv41_1017_tokenizer: TransformersTokenizer
+    ) -> Callable[[], HFChatTemplateRenderer]:
+        return lambda: DEEPSEEK_V4_1_1017.renderer(tokenizer=dsv41_1017_tokenizer)
+
+
+@pytest.mark.tokenizer
+class TestHFChatTemplateRendererOnInkling2(RendererContract):
+    @pytest.fixture(scope="class")
+    def inkling2_tokenizer(self) -> TransformersTokenizer:
+        return load_tokenizer(INKLING_2.tokenizer_model, INKLING_2.revision)
+
+    @pytest.fixture
+    def renderer_factory(
+        self, inkling2_tokenizer: TransformersTokenizer
+    ) -> Callable[[], HFChatTemplateRenderer]:
+        return lambda: INKLING_2.renderer(tokenizer=inkling2_tokenizer)

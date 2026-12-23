@@ -77,7 +77,7 @@ def test_the_cli_registers_the_key_without_heavy_imports() -> None:
         [sys.executable, "-c", code], capture_output=True, text=True, check=True
     )
     assert json.loads(completed.stdout) == {
-        "providers": ["anthropic", "baseten", "fireworks", "openai"],
+        "providers": ["anthropic", "baseten", "fireworks", "modal", "openai"],
         "loaded": [],
     }
 

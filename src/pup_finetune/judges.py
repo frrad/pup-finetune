@@ -89,18 +89,18 @@ __all__ = [
     "require_key",
 ]
 
-RemoteProvider = Literal["fireworks", "anthropic", "openai"]
+RemoteProvider = Literal["fireworks", "anthropic", "openai", "modal"]
 """The providers a judge spec can name."""
 
 UNKNOWN_JUDGE_FORMS: Final = (
-    f"an alias ({', '.join(JUDGE_SHORT_NAMES)}), anthropic/MODEL, openai/MODEL, or a Fireworks "
-    "model id, accounts/<acct>/models/<id>"
+    f"an alias ({', '.join(JUDGE_SHORT_NAMES)}), modal/MODEL, anthropic/MODEL, openai/MODEL, or a "
+    "Fireworks model id, accounts/<acct>/models/<id>"
 )
 """The forms an unknown judge's hint names."""
 
 SPEC_FORMS: Final = (
-    f"an alias ({', '.join(JUDGE_SHORT_NAMES)}), anthropic/<model>, openai/<model>, or a "
-    "Fireworks model id such as accounts/fireworks/models/<model>"
+    f"an alias ({', '.join(JUDGE_SHORT_NAMES)}), modal/<model>, anthropic/<model>, "
+    "openai/<model>, or a Fireworks model id such as accounts/fireworks/models/<model>"
 )
 """How a judge spec may be written, for help texts and errors."""
 
@@ -258,6 +258,16 @@ PROVIDERS: Final[dict[RemoteProvider, ProviderDefaults]] = {
         max_tokens=16000,
         reasoning_effort="low",
     ),
+    # Modal shared inference endpoints (Model APIs): OpenAI-compatible Chat Completions
+    # authenticated with the Modal proxy token (`wk-<id>.ws-<secret>`).
+    "modal": ProviderDefaults(
+        name="Modal",
+        base_url="https://inference.us-west.modal.direct/v1",
+        credential="modal",
+        temperature=0.0,
+        max_tokens=4096,
+        reasoning_effort="low",
+    ),
 }
 
 FIREWORKS_REASONING: Final[dict[str, str]] = {
@@ -271,8 +281,22 @@ OPENAI_PLAIN_MODELS: Final = ("gpt-4", "gpt-3.5", "chatgpt-")
 """The prefixes of the OpenAI models that do not reason, which refuse ``reasoning_effort``
 ("Unrecognized request argument", checked on gpt-4.1-mini and gpt-4o-mini in October 2026)."""
 
-_PREFIXED_PROVIDERS: Final[frozenset[str]] = frozenset({"anthropic", "openai"})
+_PREFIXED_PROVIDERS: Final[frozenset[str]] = frozenset({"anthropic", "openai", "modal"})
 """The providers a judge spec names by prefix; any other spec is a Fireworks model id."""
+
+_MODAL_REGION_HOST = ".modal.direct"
+
+
+def _modal_base_url(model: str, default: str) -> str:
+    """Derive ``https://inference.<region>.modal.direct/v1`` when ``model`` is a regional
+    Modal endpoint hostname such as ``<ep>.eu-west.modal.direct``, else ``default``."""
+    lowered = model.lower()
+    if lowered.endswith(_MODAL_REGION_HOST):
+        stem = lowered[: -len(_MODAL_REGION_HOST)]
+        region = stem.rsplit(".", 1)[-1]
+        if region and all(ch.isalnum() or ch == "-" for ch in region):
+            return f"https://inference.{region}.modal.direct/v1"
+    return default
 
 
 def parse_judge(spec: str, *, what: str = "judge") -> JudgeConfig:
@@ -300,6 +324,9 @@ def parse_judge(spec: str, *, what: str = "judge") -> JudgeConfig:
     else:
         provider, model = "fireworks", _known_alias(text, what)
     defaults = PROVIDERS[provider]
+    base_url = (
+        _modal_base_url(model, defaults.base_url) if provider == "modal" else defaults.base_url
+    )
     effort = defaults.reasoning_effort
     if provider == "fireworks":
         effort = FIREWORKS_REASONING.get(model)
@@ -308,7 +335,7 @@ def parse_judge(spec: str, *, what: str = "judge") -> JudgeConfig:
     return JudgeConfig(
         provider=provider,
         model=model,
-        base_url=defaults.base_url,
+        base_url=base_url,
         credential=defaults.credential,
         temperature=defaults.temperature,
         max_tokens=defaults.max_tokens,
@@ -475,7 +502,7 @@ def open_client(
         with opened as client:
             yield client
         return
-    if config.provider not in ("fireworks", "openai"):
+    if config.provider not in ("fireworks", "openai", "modal"):
         raise UsageError(f"no client serves {config.provider} judges")
     with ChatClient.for_judge(config, timeout_s=timeout_s) as chat:
         yield chat

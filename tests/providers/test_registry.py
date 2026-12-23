@@ -345,6 +345,7 @@ def test_importing_the_cli_and_inferring_a_provider_import_no_provider_module() 
         "pup_finetune.providers.base",
         "pup_finetune.providers.baseten",
         "pup_finetune.providers.fireworks",
+        "pup_finetune.providers.modal",
     }
     assert report["targets"]
     assert report["loaded_targets"] == []

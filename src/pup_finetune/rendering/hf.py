@@ -237,11 +237,18 @@ class TransformersTokenizer:
 
 
 def load_tokenizer(
-    model: str, revision: str, *, trust_remote_code: bool = False, template: bool = True
+    model: str,
+    revision: str,
+    *,
+    subfolder: str | None = None,
+    trust_remote_code: bool = False,
+    template: bool = True,
 ) -> TransformersTokenizer:
     """``model``'s tokenizer at ``revision``, from the Hugging Face cache or Hub.
 
-    ``trust_remote_code`` runs the tokenizer code of the model's repository at ``revision``,
+    ``subfolder`` loads the tokenizer from a subdirectory of ``model`` (such as
+    ``tokenizer-compat``). ``trust_remote_code`` runs the tokenizer code of the model's
+    repository at ``revision``,
     and only there: the tokenizer class must come from that repository's code at that commit;
     ``template`` false loads a tokenizer whose chat a :class:`ChatEncoder` renders. Raises
     :class:`UsageError` when ``transformers`` is not installed and :class:`ExternalError`
@@ -250,6 +257,8 @@ def load_tokenizer(
     """
     transformers = _transformers()
     pinned: dict[str, Any] = {"revision": revision, "trust_remote_code": trust_remote_code}
+    if subfolder is not None:
+        pinned["subfolder"] = subfolder
     if trust_remote_code:
         pinned["code_revision"] = revision
     try:
@@ -472,6 +481,7 @@ class HFChatTemplateRenderer:
         prefix_stable: bool = False,
         chat_template_kwargs: Mapping[str, Any] | None = None,
         next_role_tag: Callable[[ChatMessage], str] | None = None,
+        subfolder: str | None = None,
         trust_remote_code: bool = False,
         chat_encoder: ChatEncoder | None = None,
         rewrite: MessageRewrite | None = None,
@@ -487,6 +497,7 @@ class HFChatTemplateRenderer:
             raise ValueError("a renderer needs at least one stop token")
         self._tokenizer_model = tokenizer_model
         self._revision = revision
+        self._subfolder = subfolder
         self._parser = response_parser
         self._stop_tokens = tuple(stop_tokens)
         self._prefix_stable = prefix_stable
@@ -623,6 +634,7 @@ class HFChatTemplateRenderer:
             "parser_version": self._parser.version,
             "tokenizer": self._tokenizer_model,
             "tokenizer_revision": self._revision,
+            **({"tokenizer_subfolder": self._subfolder} if self._subfolder is not None else {}),
             "chat_template_sha256": hashlib.sha256(template.encode("utf-8")).hexdigest(),
             "chat_template_kwargs": canonical_json(dict(self._template_kwargs)),
             "stop_tokens": canonical_json(list(self._stop_tokens)),
@@ -640,12 +652,13 @@ class HFChatTemplateRenderer:
     def _chat_tokenizer(self) -> ChatTokenizer:
         with self._lock:
             if self._tokenizer is None:
-                loaded = load_tokenizer(
-                    self._tokenizer_model,
-                    self._revision,
-                    trust_remote_code=self._trust_remote_code,
-                    template=self._encoder is None,
-                )
+                kwargs: dict[str, Any] = {
+                    "trust_remote_code": self._trust_remote_code,
+                    "template": self._encoder is None,
+                }
+                if self._subfolder is not None:
+                    kwargs["subfolder"] = self._subfolder
+                loaded = load_tokenizer(self._tokenizer_model, self._revision, **kwargs)
                 self._tokenizer = (
                     loaded if self._encoder is None else EncodedChatTokenizer(loaded, self._encoder)
                 )
